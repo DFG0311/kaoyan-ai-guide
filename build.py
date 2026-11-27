@@ -480,7 +480,34 @@ for it in qb_model:
         it_copy["meta"]["refLineYear"] = patch["refLineYear"]
     ALL_DATA.append(it_copy)
 
+# 各核心专业的拟录取均分 / 安全上岸目标分参考（基于公开拟录取名单统计与机构考情整理）
+AVG_SCORE_MAP = {
+    "北大软微·01+02": "约 395–400分（26年388+录取率86%，398+达93%）",
+    "北大深圳·计算机": "约 393.6分（25年实录均分）",
+    "北大本部·计算机": "约 385–400+分",
+    "北大本部·智能": "约 380–400+分",
+    "清华求真·数学与人工智能": "约 407分（26年408实录均分）",
+    "清华本部·计算机": "预计 400–420分（27改408后）",
+    "清华深研·计算机技术": "预计 380–395分（27改408后）",
+    "清华深研·人工智能": "预计 390–405分（27改408后）",
+    "上交计算机·电子信息专硕": "约 375–385分（408均分110–120）",
+    "上交AI学院·电子信息专硕": "约 380–395分",
+    "复旦计算与智能·电子信息专硕": "约 370–385分（25年均分370.3，26年上移）",
+    "复旦智能机器人·电子信息专硕": "约 374分（26年实录均分）",
+    "浙大软院·电子信息人工智能": "约 385–395分",
+    "浙大软院·电子信息软件工程": "约 385–395分",
+    "浙大计算机本部·电子信息专硕": "约 390–400+分",
+    "浙大计算机本部·计算机学硕": "约 395–405+分",
+    "中科大科软·软件工程专硕": "约 360–370分（大小年明显）",
+    "中科大计算机学院·计算机与电子信息": "约 370–385分（408单科要求极高）",
+    "中科大先研院·电子信息AI与计算机": "约 345–360分",
+    "中科大人工智能与数据科学学院": "约 345–365分"
+}
+
 ALL_DATA.extend(NEW_ITEMS)
+for _it in ALL_DATA:
+    if _it["id"] in AVG_SCORE_MAP:
+        _it["meta"]["avgScore"] = AVG_SCORE_MAP[_it["id"]]
 
 # 复习资料与真题中心结构（自动扫描 materials/真题资料 下的全部 142 份真实文件 + 待补充占位）
 STUDY_HUB = scan_materials()
@@ -1006,8 +1033,29 @@ table.data-table tbody tr:hover { background: #f8fafc; }
   flex: 1; width: 100%; border: 0; background: #e2e8f0;
 }
 
+.target-box {
+  background: linear-gradient(135deg, #ecfdf5, #eff6ff);
+  border: 1px solid #a7f3d0; border-left: 4px solid #059669;
+  border-radius: 10px; padding: 12px 15px; margin: 10px 0 12px;
+}
+.target-box .tb-head {
+  font-weight: 800; font-size: var(--fs-sm); color: #047857;
+  display: flex; align-items: center; gap: 6px; margin-bottom: 4px;
+}
+.target-box .tb-tip { font-size: 13px; color: var(--text-2); margin: 0; }
+.score-plan-grid {
+  display: grid; grid-template-columns: 1.15fr 1fr; gap: 18px; margin-bottom: 20px;
+}
+.score-mini-table {
+  width: 100%; border-collapse: collapse; font-size: 13.5px;
+}
+.score-mini-table th, .score-mini-table td {
+  padding: 9px 10px; border-bottom: 1px solid var(--border); text-align: left;
+}
+.score-mini-table th { background: var(--surface-2); font-weight: 800; color: var(--text); white-space: nowrap; }
+.score-mini-table td.num { text-align: center; font-weight: 800; font-variant-numeric: tabular-nums; }
 @media (max-width: 960px) {
-  .file-grid { grid-template-columns: 1fr; }
+  .file-grid, .score-plan-grid { grid-template-columns: 1fr; }
 }
 
 .footer-note {
@@ -1402,6 +1450,98 @@ table.data-table tbody tr:hover { background: #f8fafc; }
           <svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
           导出资料清单 JSON
         </button>
+      </div>
+    </div>
+
+    <!-- 六校拟录取均分 & 各科目标分拆解看板 -->
+    <div class="score-plan-grid">
+      <div class="card" style="margin-bottom:0;">
+        <h3 style="margin:0 0 6px;font-size:17px;font-weight:800;display:flex;align-items:center;gap:7px;">
+          <svg class="icon" viewBox="0 0 24 24"><path d="M12 20V10"/><path d="M18 20V4"/><path d="M6 20v-4"/></svg>
+          各科目标分拆解：每一科要考多少分？
+        </h3>
+        <p style="margin:0 0 12px;font-size:13px;color:var(--muted);">政治 100 + 英语 100 + 数学 150 + 408 150 = 满分 500。数学与 408 是拉开 40–60 分差距的核心。</p>
+        <div style="overflow-x:auto;">
+          <table class="score-mini-table">
+            <thead>
+              <tr>
+                <th>目标档位</th>
+                <th style="text-align:center;">总分</th>
+                <th style="text-align:center;">408</th>
+                <th style="text-align:center;">数学</th>
+                <th style="text-align:center;">英语</th>
+                <th style="text-align:center;">政治</th>
+                <th>对应上岸梯队</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><span class="tier-badge tier-good">保底稳录档</span></td>
+                <td class="num" style="color:#0f766e;">365–375</td>
+                <td class="num">110+</td>
+                <td class="num">118+</td>
+                <td class="num">72+</td>
+                <td class="num">65+</td>
+                <td>中科大科软 / 先研院 / AI院</td>
+              </tr>
+              <tr>
+                <td><span class="tier-badge tier-best">主流主力档</span></td>
+                <td class="num" style="color:#047857;">390–398</td>
+                <td class="num">120+</td>
+                <td class="num">130+</td>
+                <td class="num">75+</td>
+                <td class="num">66+</td>
+                <td>北大软微(86%+录) / 上交计专 / 复旦专硕 / 浙大软院</td>
+              </tr>
+              <tr>
+                <td><span class="tier-badge tier-dream">进阶高分档</span></td>
+                <td class="num" style="color:#6d28d9;">405–412</td>
+                <td class="num">125+</td>
+                <td class="num">135+</td>
+                <td class="num">78+</td>
+                <td class="num">70+</td>
+                <td>北大深研 / 浙大本部 / 清华深研(改408后)</td>
+              </tr>
+              <tr>
+                <td><span class="tier-badge tier-warn">顶配冲刺档</span></td>
+                <td class="num" style="color:#b91c1c;">420+</td>
+                <td class="num">130+</td>
+                <td class="num">140+</td>
+                <td class="num">82+</td>
+                <td class="num">72+</td>
+                <td>清华本部 / 北大本部热门 / 软微零淘汰区</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card" style="margin-bottom:0;">
+        <h3 style="margin:0 0 6px;font-size:17px;font-weight:800;display:flex;align-items:center;gap:7px;">
+          <svg class="icon" viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+          复试线 vs 拟录取均分（真实安全垫参考）
+        </h3>
+        <p style="margin:0 0 12px;font-size:13px;color:var(--muted);">复试线仅是入场券，顶尖名校拟录取均分通常比复试线高 <b>15–45 分</b>（压线进复试淘汰率高）。</p>
+        <div style="overflow-x:auto;">
+          <table class="score-mini-table">
+            <thead>
+              <tr>
+                <th>代表院校与专业</th>
+                <th style="text-align:center;">近期复试线</th>
+                <th style="text-align:center;">拟录取均分参考</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td><b>北大软微·01+02</b>（408）</td><td class="num">378</td><td class="num" style="color:#b91c1c;">约 395–400分</td></tr>
+              <tr><td><b>北大深圳·计算机</b>（408）</td><td class="num">347</td><td class="num" style="color:#b91c1c;">约 393.6分</td></tr>
+              <tr><td><b>清华求真·数学与AI</b>（408）</td><td class="num">348</td><td class="num" style="color:#6d28d9;">约 407分</td></tr>
+              <tr><td><b>浙大计算机/软院</b>（408）</td><td class="num">373–382</td><td class="num" style="color:#0f766e;">约 385–400分</td></tr>
+              <tr><td><b>上交计算机专硕</b>（11408）</td><td class="num">360+</td><td class="num" style="color:#1d4ed8;">约 375–385分</td></tr>
+              <tr><td><b>复旦计算与智能专硕</b>（22408）</td><td class="num">343→371</td><td class="num" style="color:#0284c7;">约 370–385分</td></tr>
+              <tr><td><b>中科大科软</b>（22408）</td><td class="num">339–370</td><td class="num" style="color:#4338ca;">约 360–370分</td></tr>
+            </tbody>
+          </table>
+        </div>
       </div>
     </div>
 
@@ -2082,6 +2222,7 @@ function renderScatter() {
             </div>
           `).join('')}
         </div>
+        ${m.avgScore ? `<div style="font-size:12.5px;font-weight:700;color:#047857;background:#ecfdf5;border:1px solid #a7f3d0;border-radius:6px;padding:5px 8px;margin-bottom:6px;">拟录取均分参考：${esc(m.avgScore)}</div>` : ''}
         <div class="ft-verdict">${esc(m.verdict)}</div>
       `;
       floatTip.classList.add('show');
@@ -2536,6 +2677,15 @@ function renderStudyHub() {
           </div>
           <span class="hub-badge">${esc(sec.badge)}</span>
         </div>
+        ${sec.targetScore ? `
+          <div class="target-box">
+            <div class="tb-head">
+              <svg class="icon icon-sm" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>
+              本科目目标分：${esc(sec.targetScore)}
+            </div>
+            <p class="tb-tip">${esc(sec.targetTip || '')}</p>
+          </div>
+        ` : ''}
         ${sec.recommended && sec.recommended.length ? `
           <div class="rec-books">
             <h4>备考与刷题建议</h4>
