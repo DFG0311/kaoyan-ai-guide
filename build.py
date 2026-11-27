@@ -1458,58 +1458,61 @@ table.data-table tbody tr:hover { background: #f8fafc; }
       <div class="card" style="margin-bottom:0;">
         <h3 style="margin:0 0 6px;font-size:17px;font-weight:800;display:flex;align-items:center;gap:7px;">
           <svg class="icon" viewBox="0 0 24 24"><path d="M12 20V10"/><path d="M18 20V4"/><path d="M6 20v-4"/></svg>
-          各科目标分拆解：每一科要考多少分？
+          330 / 350 / 370 / 390 / 410+ 五档各科目标分拆解
         </h3>
-        <p style="margin:0 0 12px;font-size:13px;color:var(--muted);">政治 100 + 英语 100 + 数学 150 + 408 150 = 满分 500。数学与 408 是拉开 40–60 分差距的核心。</p>
+        <p style="margin:0 0 12px;font-size:13px;color:var(--muted);">政治 100 + 英语 100 + 数学 150 + 408 150 = 满分 500。下表按已核 24 个有公开复试线的专业统计过线数。</p>
         <div style="overflow-x:auto;">
           <table class="score-mini-table">
             <thead>
               <tr>
-                <th>目标档位</th>
-                <th style="text-align:center;">总分</th>
+                <th>总分档</th>
                 <th style="text-align:center;">408</th>
                 <th style="text-align:center;">数学</th>
                 <th style="text-align:center;">英语</th>
                 <th style="text-align:center;">政治</th>
-                <th>对应上岸梯队</th>
+                <th>可过复试线数量与定位</th>
               </tr>
             </thead>
             <tbody>
               <tr>
-                <td><span class="tier-badge tier-good">保底稳录档</span></td>
-                <td class="num" style="color:#0f766e;">365–375</td>
-                <td class="num">110+</td>
-                <td class="num">118+</td>
-                <td class="num">72+</td>
-                <td class="num">65+</td>
-                <td>中科大科软 / 先研院 / AI院</td>
+                <td><span class="tier-badge tag" style="background:#f1f5f9;color:#334155;">330 分档</span></td>
+                <td class="num">95+</td>
+                <td class="num">105+</td>
+                <td class="num">68+</td>
+                <td class="num">62+</td>
+                <td>可过 <b>6 / 24</b> 个（中科大先研/AI院、北大本智、清华软专*等）</td>
               </tr>
               <tr>
-                <td><span class="tier-badge tier-best">主流主力档</span></td>
-                <td class="num" style="color:#047857;">390–398</td>
-                <td class="num">120+</td>
-                <td class="num">130+</td>
-                <td class="num">75+</td>
-                <td class="num">66+</td>
-                <td>北大软微(86%+录) / 上交计专 / 复旦专硕 / 浙大软院</td>
-              </tr>
-              <tr>
-                <td><span class="tier-badge tier-dream">进阶高分档</span></td>
-                <td class="num" style="color:#6d28d9;">405–412</td>
-                <td class="num">125+</td>
-                <td class="num">135+</td>
-                <td class="num">78+</td>
+                <td><span class="tier-badge tier-good">350 分档</span></td>
+                <td class="num">105+</td>
+                <td class="num">115+</td>
                 <td class="num">70+</td>
-                <td>北大深研 / 浙大本部 / 清华深研(改408后)</td>
+                <td class="num">64+</td>
+                <td>可过 <b>11 / 24</b> 个（近半数！解锁科软、北大本计/深计等）</td>
               </tr>
               <tr>
-                <td><span class="tier-badge tier-warn">顶配冲刺档</span></td>
-                <td class="num" style="color:#b91c1c;">420+</td>
+                <td><span class="tier-badge tier-good" style="background:#dbeafe;color:#1e40af;">370 分档</span></td>
+                <td class="num">115+</td>
+                <td class="num">122+</td>
+                <td class="num">73+</td>
+                <td class="num">65+</td>
+                <td>可过 <b>18 / 24</b> 个（3/4 过线！解锁上交全系、中科大计院等）</td>
+              </tr>
+              <tr>
+                <td><span class="tier-badge tier-best">390 分档</span></td>
+                <td class="num">122+</td>
                 <td class="num">130+</td>
-                <td class="num">140+</td>
-                <td class="num">82+</td>
+                <td class="num">76+</td>
+                <td class="num">68+</td>
+                <td><b>24 / 24 全过线</b>！进入软微(86%录)/复旦/浙大/上交稳录区</td>
+              </tr>
+              <tr>
+                <td><span class="tier-badge tier-dream">410+ 冲刺</span></td>
+                <td class="num">128+</td>
+                <td class="num">138+</td>
+                <td class="num">80+</td>
                 <td class="num">72+</td>
-                <td>清华本部 / 北大本部热门 / 软微零淘汰区</td>
+                <td>清北本部 / 浙大本部 / 软微近零淘汰绝对安全区</td>
               </tr>
             </tbody>
           </table>
@@ -1519,7 +1522,7 @@ table.data-table tbody tr:hover { background: #f8fafc; }
       <div class="card" style="margin-bottom:0;">
         <h3 style="margin:0 0 6px;font-size:17px;font-weight:800;display:flex;align-items:center;gap:7px;">
           <svg class="icon" viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
-          复试线 vs 拟录取均分（真实安全垫参考）
+          复试线 vs 拟录取均分（安全垫参考）
         </h3>
         <p style="margin:0 0 12px;font-size:13px;color:var(--muted);">复试线仅是入场券，顶尖名校拟录取均分通常比复试线高 <b>15–45 分</b>（压线进复试淘汰率高）。</p>
         <div style="overflow-x:auto;">
@@ -1543,6 +1546,31 @@ table.data-table tbody tr:hover { background: #f8fafc; }
           </table>
         </div>
       </div>
+    </div>
+
+    <!-- 动态分数段过线测算器 -->
+    <div class="card" style="margin-bottom:20px;">
+      <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px;">
+        <div>
+          <h3 style="margin:0 0 4px;font-size:17px;font-weight:800;display:flex;align-items:center;gap:7px;">
+            <svg class="icon" viewBox="0 0 24 24"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+            按分数查可进复试院校：330 / 350 / 370 / 390 分能过哪些学校？
+          </h3>
+          <p style="margin:0;font-size:13px;color:var(--muted);">点击档位按钮或拖动滑块，基于已收录 24 个有公开复试线的专业实时列出可过复试线名单（带 * 的清华项目往年为自命题，2027 改 408 后预计上浮）。</p>
+        </div>
+        <div class="chip-group" id="score-pass-btns">
+          <button class="chip" data-score="330">330 分</button>
+          <button class="chip active" data-score="350">350 分</button>
+          <button class="chip" data-score="370">370 分</button>
+          <button class="chip" data-score="390">390 分</button>
+        </div>
+      </div>
+      <div style="display:flex;align-items:center;gap:14px;margin-bottom:14px;flex-wrap:wrap;">
+        <label style="font-size:13.5px;font-weight:700;color:var(--text);">自定义模拟总分：<b id="pass-score-val" style="color:var(--accent);font-size:18px;">350</b> 分</label>
+        <input type="range" id="pass-score-slider" min="320" max="410" step="1" value="350" style="flex:1;min-width:200px;max-width:360px;accent-color:var(--accent);" />
+        <span id="pass-score-summary" style="font-size:14px;font-weight:700;color:#047857;"></span>
+      </div>
+      <div id="pass-score-list" style="display:flex;flex-wrap:wrap;gap:8px;"></div>
     </div>
 
     <div class="hub-toolbar">
@@ -2725,10 +2753,74 @@ document.getElementById('btn-export-hub').addEventListener('click', () => {
   a.click();
 });
 
+// 动态分数段过线测算器
+function renderScorePass(score) {
+  const valEl = document.getElementById('pass-score-val');
+  const sumEl = document.getElementById('pass-score-summary');
+  const listEl = document.getElementById('pass-score-list');
+  if (!valEl || !listEl) return;
+  valEl.textContent = score;
+
+  const withLine = [];
+  DATA.forEach(it => {
+    const m = it.meta || {};
+    if (m.tier === '参考对照') return;
+    const lm = (it.metrics || []).find(x => x.key === 'line');
+    if (!lm) return;
+    let latest = null;
+    for (let i = lm.values.length - 1; i >= 0; i--) {
+      if (typeof lm.values[i].value === 'number') {
+        latest = { year: lm.values[i].year, val: lm.values[i].value };
+        break;
+      }
+    }
+    if (latest) withLine.push({ it, year: latest.year, val: latest.val });
+  });
+  withLine.sort((a, b) => a.val - b.val);
+
+  const passed = withLine.filter(x => x.val <= score);
+  const schools = new Set(passed.map(x => x.it.school));
+  sumEl.textContent = `可过 ${passed.length} / ${withLine.length} 个专业复试线（覆盖 ${schools.size} 所高校）`;
+
+  listEl.innerHTML = withLine.map(x => {
+    const ok = x.val <= score;
+    const sc = SCHOOL_COLORS[x.it.school] || '#1d4ed8';
+    const isThuSelf = x.it.school === '清华大学';
+    return `<div style="padding:7px 11px;border-radius:9px;border:1px solid ${ok ? sc : '#e2e8f0'};background:${ok ? '#ffffff' : '#f8fafc'};opacity:${ok ? '1' : '0.45'};display:inline-flex;align-items:center;gap:6px;font-size:13px;">
+      <i class="dot" style="background:${sc}"></i>
+      <b style="color:${ok ? 'var(--text)' : 'var(--muted)'}">${esc(SHORT_NAMES[x.it.id] || x.it.id)}</b>
+      <span style="font-variant-numeric:tabular-nums;font-weight:800;color:${ok ? '#047857' : '#94a3b8'};">${x.val}分${isThuSelf ? '*' : ''}</span>
+      <span style="font-size:11.5px;color:var(--muted);">(${x.year})</span>
+    </div>`;
+  }).join('');
+}
+
+document.querySelectorAll('#score-pass-btns .chip').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('#score-pass-btns .chip').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    const s = Number(btn.dataset.score);
+    document.getElementById('pass-score-slider').value = s;
+    renderScorePass(s);
+  });
+});
+
+const passSlider = document.getElementById('pass-score-slider');
+if (passSlider) {
+  passSlider.addEventListener('input', e => {
+    const s = Number(e.target.value);
+    document.querySelectorAll('#score-pass-btns .chip').forEach(b => {
+      b.classList.toggle('active', Number(b.dataset.score) === s);
+    });
+    renderScorePass(s);
+  });
+}
+
 // 初始化渲染
 renderRecommendations();
 renderTable();
 renderStudyHub();
+renderScorePass(350);
 </script>
 </body>
 </html>
