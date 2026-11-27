@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>清北考研难度评估 · 分数线波动与华五/985 横向对比</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+  :root{--bg:#f6f7f9;--card:#fff;--ink:#1b1f24;--sub:#5b6572;--line:#e3e7ec;--accent:#1f5fbf;--tag:#eef4ff;--warn:#fff5e6;--hot:#c0392b;--ok:#1e8449;--purple:#7f77dd}
+  *{box-sizing:border-box}
+  body{margin:0;padding:32px 18px 64px;background:var(--bg);color:var(--ink);font-family:-apple-system,"Segoe UI","Microsoft YaHei",sans-serif;line-height:1.65}
+  .wrap{max-width:1140px;margin:0 auto}
+  h1{font-size:26px;margin:0 0 6px;letter-spacing:.5px}
+  .meta{color:var(--sub);font-size:13px;margin-bottom:22px}
+  h2{font-size:19px;margin:34px 0 12px;padding-left:11px;border-left:4px solid var(--accent)}
+  h3{font-size:15px;margin:18px 0 8px;color:var(--accent)}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px 18px;margin-bottom:14px}
+  .chartbox{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px 18px 22px;margin-bottom:14px}
+  table{width:100%;border-collapse:collapse;background:var(--card);font-size:13px;margin-bottom:10px}
+  th,td{border:1px solid var(--line);padding:8px 9px;text-align:left;vertical-align:middle}
+  th{background:#f0f3f7;font-weight:600;white-space:nowrap}
+  .num{font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+  .tag{display:inline-block;background:var(--tag);color:var(--accent);border-radius:4px;padding:1px 7px;font-size:12px;margin-right:5px}
+  .hot{color:var(--hot);font-weight:600}
+  .ok{color:var(--ok);font-weight:600}
+  .warn{background:var(--warn);border-left:4px solid #e8a13a;padding:11px 14px;border-radius:6px;font-size:13.5px;margin:12px 0}
+  .key{background:#eaf6ee;border-left:4px solid var(--ok);padding:11px 14px;border-radius:6px;font-size:13.5px;margin:12px 0}
+  .info{background:var(--tag);border-left:4px solid var(--accent);padding:11px 14px;border-radius:6px;font-size:13.5px;margin:12px 0}
+  ul{margin:8px 0 8px 20px;padding:0}
+  li{margin:5px 0}
+  .src{color:var(--sub);font-size:12px}
+  .metric{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin:14px 0}
+  .m{background:#f0f3f7;border-radius:8px;padding:14px 16px}
+  .m .lbl{color:var(--sub);font-size:12.5px}
+  .m .val{font-size:24px;font-weight:600;color:var(--accent);font-variant-numeric:tabular-nums;margin-top:2px}
+  .m .sub{color:var(--sub);font-size:11.5px;margin-top:2px}
+  .legend{display:flex;flex-wrap:wrap;gap:16px;margin-bottom:10px;font-size:12px;color:var(--sub)}
+  .legend span{display:flex;align-items:center;gap:4px}
+  .dot{width:10px;height:10px;border-radius:2px;display:inline-block}
+  .foot{margin-top:34px;color:var(--sub);font-size:12.5px;border-top:1px solid var(--line);padding-top:14px}
+  .hl{background:#fff2cc;padding:0 3px;border-radius:3px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<h1>清北考研难度评估 · 分数线波动与华五/985 横向对比</h1>
+<div class="meta">整理日 2026-11-20 ｜ 对象：2028 考研 AI / 计算机方向 ｜ 主线 11408 ｜ 核心问题：改 408 后分数线怎么变？清北到底比华五/985 难多少？</div>
+
+<div class="key">
+<strong>三个结论先摆出来。</strong>
+① <strong>「改 408 就涨分」是被夸大的。</strong>北大软微 01/02 方向改 408 首年（2026）线 378，跟改之前的 2024 年 380 基本持平；比 2025 年的洼地 357 高 21 分——本质是<strong>大小年反弹 + 回归常态</strong>，不是改科目带来的净暴涨。
+② <strong>清北的名义复试线并不比华五高。</strong>清华计算机系 26 年线 332、求真 348，都低于浙大 373、复旦 371、南大 380；北大软微 378 与南大 AI 380、浙大 373 同一档。
+③ <strong>真正的难度在复试淘汰和录取均分。</strong>408 中位分（全国同卷、唯一可比指标）清北 104–116 与华五 109–116 几乎重合；但清北复试刷人更狠（求真复录比 3.0、北大 1.5 vs 浙大 1.25、南大 1.21），高分考生更密集，录取均分被顶到 399–407。
+</div>
+
+<h2>一、北大软微 01/02（AI 方向）改 408 前后分数线波动</h2>
+
+<div class="chartbox">
+<canvas id="waveChart" role="img" aria-label="北大软微01/02方向2022至2026年复试线与国家线折线图">北大软微历年复试线：2022年350、2023年365、2024年380、2025年357、2026年378（改408首年）。</canvas>
+</div>
+<div class="legend">
+  <span><i class="dot" style="background:#c0392b"></i>北大软微 01/02 复试线</span>
+  <span><i class="dot" style="background:#888780"></i>工学 A 区国家线</span>
+</div>
+
+<table>
+<tr><th>年份</th><th class="num">复试线</th><th class="num">较上年</th><th class="num">超国家线</th><th>专业课</th><th>备注</th></tr>
+<tr><td>2022</td><td class="num">350</td><td class="num">—</td><td class="num">—</td><td>自命题</td><td>—</td></tr>
+<tr><td>2023</td><td class="num">365</td><td class="num ok">+15</td><td class="num">+92</td><td>自命题</td><td>—</td></tr>
+<tr><td>2024</td><td class="num">380</td><td class="num ok">+15</td><td class="num">+107</td><td>自命题</td><td>阶段高点</td></tr>
+<tr><td>2025</td><td class="num">357</td><td class="num hot">−23</td><td class="num">+97</td><td>自命题</td><td class="hot">罕见洼地</td></tr>
+<tr><td>2026</td><td class="num">378</td><td class="num ok">+21</td><td class="num hot">+114</td><td class="hot">408（首年）</td><td>回到 2024 水平</td></tr>
+</table>
+
+<div class="info">
+<strong>怎么读这条曲线。</strong>四年里分数线在 357–380 之间摆动，<span class="hl">振幅 23 分</span>，典型的大小年。2025 年掉到 357 是异常低点，2026 改 408 后回升 21 分到 378——但这个值只是把 2025 的坑填平，<strong>并没有超过改科目之前的 2024 年（380）</strong>。所以「改 408 导致暴涨」缺乏数据支撑；真正在抬升的是「超国家线差值」一路从 +92 走到 +114，说明软微对国家的相对门槛在缓慢走高，这更多是报考热度而非科目变更的结果。
+</div>
+<p class="src">口径说明：采用官方复试线（软件工程/人工智能/网安/新兴交叉四方向统一划线），2024=380、2025=357 来自 eyangzhen 分方向整理，2022/2023 来自上岸圈子整理；国家线为工学 A 区总分（2023=273、2024=273、2025=260、2026=264）。另有一套「进复试最低分」口径（2023=346/2024=360/2025=350/2026=378），与官方线不同，勿混用。</p>
+
+<h2>二、清北 vs 华五 vs 985 · 2026 同口径横向对比</h2>
+
+<div class="metric">
+  <div class="m"><div class="lbl">北大软微 01/02 复试线</div><div class="val">378</div><div class="sub">录取均分约 399</div></div>
+  <div class="m"><div class="lbl">浙大软工/AI 录取均分</div><div class="val">396.1</div><div class="sub">复试线 373，招 220 人</div></div>
+  <div class="m"><div class="lbl">清华求真录取均分</div><div class="val">407</div><div class="sub">复录比 3.0，仅录 4 人</div></div>
+  <div class="m"><div class="lbl">复旦计算机录取均分</div><div class="val">394</div><div class="sub">复试线 371</div></div>
+</div>
+
+<table>
+<tr><th>院校 / 方向</th><th class="num">名义复试线</th><th class="num">录取均分</th><th class="num">408 中位</th><th class="num">复录比</th><th>备注</th></tr>
+<tr><td><strong>北大软微</strong> 01/02 AI</td><td class="num">378</td><td class="num">~399</td><td class="num">~115*</td><td class="num">1.22</td><td>统考 135 人、推免 0，名额最集中</td></tr>
+<tr><td>北大计算机 081200 学硕</td><td class="num">343</td><td class="num">381.9</td><td class="num">111</td><td class="num hot">1.50</td><td>校线低、实录高，含上机</td></tr>
+<tr><td>北大智能 140500</td><td class="num">330</td><td class="num">378.5</td><td class="num">104</td><td class="num hot">1.50</td><td>上机 0 题淘汰，统考名额极少</td></tr>
+<tr><td>北大深研院 计算机学硕</td><td class="num">347</td><td class="num">393.6</td><td class="num">115</td><td class="num hot">1.48</td><td>—</td></tr>
+<tr><td><strong>清华求真</strong> 数学与 AI</td><td class="num">348</td><td class="num hot">407</td><td class="num">116</td><td class="num hot">3.00</td><td>12 进复试录 4，淘汰最狠</td></tr>
+<tr><td>清华计算机系 085400</td><td class="num">332</td><td class="num">347（最低）</td><td class="num">826</td><td class="num">1.50</td><td>26 年自命题，27 起改 408</td></tr>
+<tr><td><strong>浙大</strong> 软工/AI（宁波）</td><td class="num">373</td><td class="num">396.1</td><td class="num">115.8</td><td class="num ok">1.25</td><td>连续扩招至 220 人</td></tr>
+<tr><td><strong>复旦</strong> 计算机专硕</td><td class="num">371</td><td class="num">394</td><td class="num">~109*</td><td class="num">—</td><td>复试机考硬关卡</td></tr>
+<tr><td><strong>上交</strong> AI 学院专硕</td><td class="num">363</td><td class="num">~390*</td><td class="num">—</td><td class="num">—</td><td>招生 17 人，学硕仅 3 人</td></tr>
+<tr><td><strong>南大</strong> 智能 AI 专硕</td><td class="num">380</td><td class="num">397.7</td><td class="num">114</td><td class="num ok">1.21</td><td>11408，14 人录取</td></tr>
+<tr><td>哈工大 计算机学硕</td><td class="num">352</td><td class="num">365+</td><td class="num">—</td><td class="num">—</td><td>招 42 人，校线 310</td></tr>
+<tr><td>中科大 / 西工大 / 北航</td><td class="num">300–310</td><td class="num">—</td><td class="num">—</td><td class="num">—</td><td>校线口径，非院线</td></tr>
+</table>
+<p class="src">* 标记为估算或近似值。北大软微 408 中位无官方公开精确值，按录取高分段与目标分 118 估算。带「—」为未获取到可靠同口径数据。名义复试线=进复试最低总分，录取均分=拟录取者初试平均，408 中位为全国同卷可横向比。来源：CodeBrick 码砖（2026-08-21 更新）、珞研计算机、未名方舟、金程网校、启航考研、各校研招网。</p>
+
+<h2>三、408 中位分：唯一能真正横向比的指标</h2>
+
+<div class="info">总分因为数学/英语卷型不同（11408 vs 22408）不能直接比，但 <strong>408 是全国同一张卷</strong>，中位分可以严格横比。结论很清楚：<span class="hl">清北的 408 中位（104–116）并不高于华五（109–116）</span>——北大智能学院甚至只有 104，低于浙大 115.8 和南大 114。</div>
+
+<div class="chartbox">
+<canvas id="c408Chart" role="img" aria-label="2026年各校408中位分横向对比柱状图">408中位分：清华求真116、浙大115.8、北大深研院115、南大智能114、北大计算机111、复旦约109、北大智能104。</canvas>
+</div>
+
+<h2>四、录取均分对比：清北被顶得更高</h2>
+<div class="chartbox">
+<canvas id="avgChart" role="img" aria-label="2026年各校录取均分对比柱状图">录取均分：清华求真407、北大软微399、南大智能397.7、浙大396.1、复旦394、北大深研院393.6、北大计算机381.9、北大智能378.5。</canvas>
+</div>
+<div class="warn">
+<strong>名义线低是假象。</strong>清华计算机系校线 332、北大智能 330，看着比华五低一大截，但这是「进复试最低分」——复试刷掉一大半后，真正录取的均分高达 378–407。清北的策略是<span class="hl">「低线广撒网、复试严筛选」</span>：求真书院 12 人进复试只录 4 人，用极低的名义线诱来大量考生，再靠复试淘汰挑人。华五则相对「线高分稳」：浙大 373 线、396 均分、复录比仅 1.25。<strong>对考生而言，清北的分数线数字参考价值远低于华五，必须看录取均分和复录比。</strong>
+</div>
+
+<h2>五、综合难度结论</h2>
+<div class="card">
+<table>
+<tr><th>维度</th><th>清北（AI/计算机）</th><th>华五（浙大/复旦/上交/南大）</th><th>谁更难</th></tr>
+<tr><td>名义复试线</td><td>清华 330–348，北大软微 378</td><td>363–380</td><td>清北部分方向更低，软微持平偏高</td></tr>
+<tr><td>录取均分</td><td>378–407</td><td>390–397</td><td class="hot">清北高分更密集</td></tr>
+<tr><td>408 中位（同卷）</td><td>104–116</td><td>109–116</td><td class="ok">基本相当，清北无碾压</td></tr>
+<tr><td>复录比</td><td>1.2–3.0（求真 3.0）</td><td>1.21–1.25</td><td class="hot">清北复试淘汰更狠</td></tr>
+<tr><td>统考名额</td><td>软微 135（多）；计算机/智能个位数</td><td>浙大 220、南大 14、上交 17</td><td>软微是清北唯一名额充裕口</td></tr>
+<tr><td>推免占比</td><td>计算机/智能极高，软微 AI 为 0</td><td>学硕高、专硕相对低</td><td>清北内部差异极大</td></tr>
+</table>
+
+<h3>落到报考决策</h3>
+<ul>
+<li><strong>北大软微 085400-02 AI 是清北里难度「最可控」的入口</strong>：统考 135 人、推免 0、分数线波动可预测（357–380），408 中位与华五持平。把它当主攻目标，等于用「华五级别的分数」博「清北的牌子」——这是性价比窗口，也是它竞争越来越集中的原因。</li>
+<li><strong>北大计算机学院/智能学院、清华求真属于另一个难度层级</strong>：名义线低但录取均分 380–407、复录比 1.5–3.0、上机硬门槛。这些方向不是「线低好考」，而是「高分神仙打架 + 复试淘汰」，要按 410+ 准备。</li>
+<li><strong>清华计算机系 2027 改 408 首年是变量</strong>：26 年还是自命题（826）、线 332；27 改 408 后报考量预计激增，机构普遍判涨，但首年竞争格局未固化，可能反而出现窗口期。风险与机会并存，按 420+ 准备更稳妥。</li>
+<li><strong>华五是更稳的平行选择</strong>：浙大软工/AI 连续扩招至 220 人、复录比 1.25，录取均分 396 与北大软微接近——同等分数下上岸概率明显更高。如果目标是「稳」，浙大/南大 AI 专硕优于清北冷门方向。</li>
+</ul>
+</div>
+
+<div class="foot">
+数据来源：北大软微 2027 官方招生说明、北大/清华 2026 复试线官方公告、CodeBrick 码砖录取公示（2026-08-21）、珞研计算机清华 27 招生目录与 26 录取表、未名方舟软微考情、金程网校复旦数据、启航/新东方/教育宝改考分析、各校研招网。分数线与预估为公开整理，最终以院校当年官方公布为准。整理日 2026-11-20。
+</div>
+
+</div>
+
+<script>
+const gridC='rgba(0,0,0,0.06)', tickC='#5b6572';
+Chart.defaults.font.family='-apple-system,"Segoe UI","Microsoft YaHei",sans-serif';
+Chart.defaults.color=tickC;
+
+new Chart(document.getElementById('waveChart'),{
+  type:'line',
+  data:{labels:['2022','2023','2024','2025','2026\n改408'],datasets:[
+    {label:'北大软微01/02复试线',data:[350,365,380,357,378],borderColor:'#c0392b',backgroundColor:'#c0392b',borderWidth:2.5,pointRadius:5,pointHoverRadius:7,tension:0.25,fill:false},
+    {label:'工学A区国家线',data:[null,273,273,260,264],borderColor:'#888780',backgroundColor:'#888780',borderWidth:1.5,borderDash:[5,4],pointRadius:3,tension:0.2,fill:false}
+  ]},
+  options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},
+    plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>c.dataset.label+'：'+c.parsed.y+' 分'}}},
+    scales:{y:{min:240,max:400,grid:{color:gridC},ticks:{stepSize:20,callback:v=>v+'分'}},x:{grid:{display:false},ticks:{autoSkip:false}}}}
+});
+
+new Chart(document.getElementById('c408Chart'),{
+  type:'bar',
+  data:{labels:['清华求真','浙大软工/AI','北大深研院','南大智能','北大计算机','复旦*','北大智能'],datasets:[{
+    label:'408中位分',data:[116,115.8,115,114,111,109,104],
+    backgroundColor:['#7f77dd','#1f5fbf','#1f5fbf','#1f5fbf','#1f5fbf','#888780','#1f5fbf'],borderRadius:4,barThickness:26
+  }]},
+  options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,
+    plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>'408中位 '+c.parsed.x+' 分'}}},
+    scales:{x:{min:95,max:120,grid:{color:gridC},ticks:{stepSize:5,callback:v=>v+'分'}},y:{grid:{display:false}}}}
+});
+
+new Chart(document.getElementById('avgChart'),{
+  type:'bar',
+  data:{labels:['清华求真','北大软微*','南大智能','浙大软工/AI','复旦','北大深研院','北大计算机','北大智能'],datasets:[{
+    label:'录取均分',data:[407,399,397.7,396.1,394,393.6,381.9,378.5],
+    backgroundColor:['#7f77dd','#c0392b','#1f5fbf','#1f5fbf','#1f5fbf','#1f5fbf','#1f5fbf','#1f5fbf'],borderRadius:4,barThickness:24
+  }]},
+  options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,
+    plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>'录取均分 '+c.parsed.x+' 分'}}},
+    scales:{x:{min:360,max:415,grid:{color:gridC},ticks:{stepSize:10,callback:v=>v+'分'}},y:{grid:{display:false}}}}
+});
+</script>
+
+</body>
+</html>
