@@ -715,10 +715,26 @@ table.data-table tbody tr:hover { background: #f8fafc; }
         <div>
           <h2 class="card-title">
             <svg class="icon icon-lg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><line x1="12" y1="2" x2="12" y2="22"/></svg>
-            图一：六校 AI 专业「统考名额 × 复试线」四象限性价比矩阵
+            图一：六校 AI 专业「统考名额 × 复试线」历年四象限性价比矩阵
           </h2>
-          <p class="card-desc">横轴为统考可报规模（对数刻度，越往右名额越大越稳），纵轴为近两年参考复试线（越往下门槛越友好）。<b>右下角“黄金甜蜜区”性价比最高</b>；点击上方学校按钮可单校高亮聚焦，悬停/点击圆点查看完整点评。</p>
+          <p class="card-desc">默认展示<b>历年均分 + 上下波动区间（竖线越长说明大小年波动越大）</b>；可随时切换单年快照、开启 2024→2026 跨年位移轨迹箭头，或一键播放年份演变。</p>
         </div>
+      </div>
+
+      <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px;padding:12px 14px;background:var(--surface-2);border:1px solid var(--border);border-radius:11px;">
+        <div class="chip-group" id="scatter-year-mode">
+          <button class="chip active" data-mode="avg">历年均分 + 波动区间</button>
+          <button class="chip" data-mode="2026">2026年</button>
+          <button class="chip" data-mode="2025">2025年</button>
+          <button class="chip" data-mode="2024">2024年</button>
+          <button class="chip" data-mode="2023">2023年</button>
+          <button class="chip" data-mode="2022">2022年</button>
+          <button class="chip" data-mode="trajectory">2024→2026 位移轨迹</button>
+        </div>
+        <button class="tool-btn" id="btn-play-years" type="button">
+          <svg class="icon icon-sm" viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+          <span>播放历年演变</span>
+        </button>
       </div>
 
       <div class="chip-group" id="scatter-school-filter" style="margin-bottom:14px;">
@@ -1115,6 +1131,9 @@ const SHORT_NAMES = {
 };
 
 let scatterSchoolFilter = 'all';
+let scatterYearMode = 'avg'; // 'avg' | '2022'..'2026' | 'trajectory'
+let playTimer = null;
+
 document.querySelectorAll('#scatter-school-filter .chip').forEach(btn => {
   btn.addEventListener('click', () => {
     document.querySelectorAll('#scatter-school-filter .chip').forEach(b => b.classList.remove('active'));
@@ -1124,32 +1143,160 @@ document.querySelectorAll('#scatter-school-filter .chip').forEach(btn => {
   });
 });
 
-function renderScatter() {
-  const allPts = DATA.filter(it => it.meta && it.meta.quotaEst && it.meta.refLine && it.meta.tier !== '参考对照');
-  const pts = scatterSchoolFilter === 'all' ? allPts : allPts.filter(it => it.school === scatterSchoolFilter);
+document.querySelectorAll('#scatter-year-mode .chip').forEach(btn => {
+  btn.addEventListener('click', () => {
+    if (playTimer) { clearInterval(playTimer); playTimer = null; updatePlayBtn(false); }
+    document.querySelectorAll('#scatter-year-mode .chip').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    scatterYearMode = btn.dataset.mode;
+    renderScatter();
+  });
+});
 
-  const W = 1120, H = 620;
-  const pad = { l: 92, r: 64, t: 48, b: 64 };
+function updatePlayBtn(playing) {
+  const btn = document.getElementById('btn-play-years');
+  if (!btn) return;
+  btn.classList.toggle('active', playing);
+  btn.querySelector('span').textContent = playing ? '停止播放' : '播放历年演变';
+}
+
+document.getElementById('btn-play-years').addEventListener('click', () => {
+  if (playTimer) {
+    clearInterval(playTimer);
+    playTimer = null;
+    updatePlayBtn(false);
+    return;
+  }
+  const seq = ['2022', '2023', '2024', '2025', '2026', 'avg'];
+  let step = 0;
+  updatePlayBtn(true);
+  const tick = () => {
+    const mode = seq[step];
+    scatterYearMode = mode;
+    document.querySelectorAll('#scatter-year-mode .chip').forEach(b => {
+      b.classList.toggle('active', b.dataset.mode === mode);
+    });
+    renderScatter();
+    step++;
+    if (step >= seq.length) {
+      clearInterval(playTimer);
+      playTimer = null;
+      updatePlayBtn(false);
+    }
+  };
+  tick();
+  playTimer = setInterval(tick, 1400);
+});
+
+function getYearMetricVal(it, key, year) {
+  const m = (it.metrics || []).find(x => x.key === key);
+  if (!m) return null;
+  const c = (m.values || []).find(v => v.year === year);
+  return (c && typeof c.value === 'number') ? c.value : null;
+}
+
+function getQuotaForYear(it, year) {
+  if (it.school === '北京大学') {
+    const left = getYearMetricVal(it, 'left_num', year);
+    if (left !== null) return left;
+  }
+  const plan = getYearMetricVal(it, 'plan_num', year);
+  if (plan !== null) return plan;
+  return it.meta?.quotaEst || null;
+}
+
+function getLineHistory(it) {
+  const yrs = [2022, 2023, 2024, 2025, 2026];
+  const hist = [];
+  yrs.forEach(y => {
+    const v = getYearMetricVal(it, 'line', y);
+    if (v !== null) hist.push({ year: y, val: v });
+  });
+  return hist;
+}
+
+function renderScatter() {
+  const basePts = DATA.filter(it => it.meta && it.meta.quotaEst && it.meta.tier !== '参考对照');
+  const filteredBase = scatterSchoolFilter === 'all' ? basePts : basePts.filter(it => it.school === scatterSchoolFilter);
+
+  const isSingleYear = /^\d{4}$/.test(scatterYearMode);
+  const selYear = isSingleYear ? Number(scatterYearMode) : null;
+
+  // 根据当前年份模式构造有效散点
+  const pts = [];
+  filteredBase.forEach(it => {
+    const hist = getLineHistory(it);
+    if (isSingleYear) {
+      const yLine = getYearMetricVal(it, 'line', selYear);
+      const yQuota = getQuotaForYear(it, selYear);
+      if (yLine !== null && yQuota !== null) {
+        pts.push({ it, q: yQuota, line: yLine, hist, modeLabel: `${selYear}年实线` });
+      }
+    } else if (scatterYearMode === 'trajectory') {
+      // 至少需要两个不同年份的真实复试线来画位移箭头（优先 2024→2026，否则取最早→最新）
+      if (hist.length >= 2) {
+        const startRec = hist.find(h => h.year === 2024) || hist[0];
+        const endRec = hist[hist.length - 1];
+        if (startRec.year !== endRec.year) {
+          const qStart = getQuotaForYear(it, startRec.year) || it.meta.quotaEst;
+          const qEnd = getQuotaForYear(it, endRec.year) || it.meta.quotaEst;
+          pts.push({
+            it, q: qEnd, line: endRec.val,
+            qStart, lineStart: startRec.val, startYear: startRec.year, endYear: endRec.year,
+            hist, modeLabel: `${startRec.year}→${endRec.year}位移`
+          });
+        }
+      }
+    } else {
+      // 'avg' 模式：有历年实线的取历年均分 + min/max 波动区间；无实线的保留参考估线（空心虚线边框）
+      if (hist.length > 0) {
+        const vals = hist.map(h => h.val);
+        const avg = Math.round(vals.reduce((a, b) => a + b, 0) / vals.length);
+        pts.push({
+          it, q: it.meta.quotaEst, line: avg,
+          minLine: Math.min(...vals), maxLine: Math.max(...vals),
+          hist, isEst: false, modeLabel: `${hist.length}年均分`
+        });
+      } else if (it.meta.refLine) {
+        pts.push({
+          it, q: it.meta.quotaEst, line: it.meta.refLine,
+          minLine: null, maxLine: null,
+          hist: [], isEst: true, modeLabel: '参考估线(无公开历年线)'
+        });
+      }
+    }
+  });
+
+  const W = 1120, H = 648;
+  const pad = { l: 92, r: 64, t: 54, b: 78 };
   const plotW = W - pad.l - pad.r;
   const plotH = H - pad.t - pad.b;
 
-  // 横轴对数刻度：2 到 680 人
   const xMin = Math.log10(2), xMax = Math.log10(680);
   const xOf = q => pad.l + ((Math.log10(Math.max(2, q)) - xMin) / (xMax - xMin)) * plotW;
 
-  // 纵轴分数线：305 到 395
   const yMin = 305, yMax = 395;
   const yOf = v => pad.t + plotH - ((v - yMin) / (yMax - yMin)) * plotH;
 
   const midX = xOf(25);
   const midY = yOf(360);
 
-  let svg = `<svg viewBox="0 0 ${W} ${H}" style="min-width:780px;" role="img" aria-label="统考名额与复试线四象限性价比矩阵">`;
+  let svg = `<svg viewBox="0 0 ${W} ${H}" style="min-width:780px;" role="img" aria-label="统考名额与复试线历年四象限性价比矩阵">`;
+  svg += `<defs><marker id="arrowHead" markerWidth="8" markerHeight="8" refX="6" refY="3.5" orient="auto"><polygon points="0 0, 7 3.5, 0 7" fill="#475569" opacity="0.75"/></marker></defs>`;
+
   // 四象限底色
   svg += `<rect x="${midX}" y="${midY}" width="${pad.l + plotW - midX}" height="${pad.t + plotH - midY}" fill="#ecfdf5" opacity="0.78"/>`;
   svg += `<rect x="${midX}" y="${pad.t}" width="${pad.l + plotW - midX}" height="${midY - pad.t}" fill="#eff6ff" opacity="0.6"/>`;
   svg += `<rect x="${pad.l}" y="${pad.t}" width="${midX - pad.l}" height="${midY - pad.t}" fill="#fef2f2" opacity="0.58"/>`;
   svg += `<rect x="${pad.l}" y="${midY}" width="${midX - pad.l}" height="${pad.t + plotH - midY}" fill="#f8fafc" opacity="0.88"/>`;
+
+  // 当前模式大水印徽章
+  const modeTitle = isSingleYear
+    ? `${selYear} 年单年真实快照（仅显示当年已公开复试线的 ${pts.length} 个专业）`
+    : (scatterYearMode === 'trajectory'
+      ? `跨年位移轨迹（空心圆为起点年份 → 箭头指向最新年份，往右下移动 = 扩招且降分）`
+      : `历年均分 + 波动区间（上下竖线代表 2022–2026 最高/最低分极差，空心虚线圆为暂无公开历年线）`);
+  svg += `<text x="${pad.l}" y="26" font-size="13.5" font-weight="800" fill="#1e3a8a">${esc(modeTitle)}</text>`;
 
   // 象限水印标题
   svg += `<text x="${pad.l + plotW - 14}" y="${pad.t + plotH - 14}" text-anchor="end" font-size="14" font-weight="800" fill="#047857">黄金甜蜜区（名额大 + 分数相对友好）</text>`;
@@ -1166,18 +1313,25 @@ function renderScatter() {
   [3, 10, 25, 60, 150, 300, 500].forEach(q => {
     const x = xOf(q);
     svg += `<line x1="${x}" y1="${pad.t}" x2="${x}" y2="${pad.t + plotH}" stroke="#cbd5e1" stroke-dasharray="4 4"/>`;
-    svg += `<text x="${x}" y="${pad.t + plotH + 22}" text-anchor="middle" font-size="13.5" fill="#334155" font-weight="700">${q}人</text>`;
+    svg += `<text x="${x}" y="${pad.t + plotH + 24}" text-anchor="middle" font-size="13.5" fill="#334155" font-weight="700">${q}人</text>`;
   });
 
   // 象限中轴线
   svg += `<line x1="${midX}" y1="${pad.t}" x2="${midX}" y2="${pad.t + plotH}" stroke="#64748b" stroke-width="1.5"/>`;
   svg += `<line x1="${pad.l}" y1="${midY}" x2="${pad.l + plotW}" y2="${midY}" stroke="#64748b" stroke-width="1.5"/>`;
 
-  // 坐标轴标题
-  svg += `<text x="${pad.l + plotW / 2}" y="${H - 12}" text-anchor="middle" font-size="14" font-weight="800" fill="#0f172a">统考可报规模（人数，对数刻度，越靠右名额越大）</text>`;
-  svg += `<text x="24" y="${pad.t + plotH / 2}" text-anchor="middle" font-size="14" font-weight="800" fill="#0f172a" transform="rotate(-90 24 ${pad.t + plotH / 2})">参考复试线（分）</text>`;
+  // 坐标轴标题（留足底部空间绝不裁切）
+  const yAxisTitle = isSingleYear ? `${selYear}年复试线（分）` : (scatterYearMode === 'trajectory' ? '复试线跨年变化（分）' : '历年平均复试线与波动区间（分）');
+  svg += `<text x="${pad.l + plotW / 2}" y="${H - 18}" text-anchor="middle" font-size="14" font-weight="800" fill="#0f172a">统考可报规模（人数，对数刻度，越靠右名额越大）</text>`;
+  svg += `<text x="24" y="${pad.t + plotH / 2}" text-anchor="middle" font-size="14" font-weight="800" fill="#0f172a" transform="rotate(-90 24 ${pad.t + plotH / 2})">${esc(yAxisTitle)}</text>`;
 
-  // 对密集区核心节点指定最佳初始象限偏移，保证最短引导线且绝不压点
+  if (!pts.length) {
+    svg += `<text x="${pad.l + plotW / 2}" y="${pad.t + plotH / 2}" text-anchor="middle" font-size="16" font-weight="700" fill="#64748b">当前筛选年份暂无已公开复试线的专业数据，请切换其他年份或选择「历年均分」</text>`;
+    svg += '</svg>';
+    document.getElementById('scatter-chart').innerHTML = svg;
+    return;
+  }
+
   const LABEL_INIT = {
     '北大软微': [0, -24],
     '上交计专': [16, 28],
@@ -1199,24 +1353,24 @@ function renderScatter() {
     '复旦计学': [-32, 16]
   };
 
-  // 计算节点并执行强力零重叠迭代排布（标签间互斥 + 标签避开所有圆点）
-  const nodes = pts.map((it, i) => {
-    const x = xOf(it.meta.quotaEst);
-    const y = yOf(it.meta.refLine);
-    const r = Math.max(7, Math.min(18, 5.5 + Math.log10(it.meta.quotaEst + 1) * 4.5));
-    const label = SHORT_NAMES[it.id] || it.id.slice(0, 6);
-    const lw = label.length * 12.2 + 14;
+  const nodes = pts.map((p, i) => {
+    const it = p.it;
+    const x = xOf(p.q);
+    const y = yOf(p.line);
+    const r = Math.max(7, Math.min(18, 5.5 + Math.log10(p.q + 1) * 4.5));
+    const baseName = SHORT_NAMES[it.id] || it.id.slice(0, 6);
+    const label = isSingleYear ? `${baseName} ${p.line}` : baseName;
+    const lw = label.length * 10.6 + 14;
     const lh = 20;
-    const preset = LABEL_INIT[label];
+    const preset = LABEL_INIT[baseName];
     return {
-      i, it, x, y, r, label, lw, lh,
+      i, p, it, x, y, r, label, baseName, lw, lh,
       lx: x + (preset ? preset[0] : 0),
       ly: y + (preset ? preset[1] : -(r + 16))
     };
   });
 
   for (let iter = 0; iter < 220; iter++) {
-    // 1. 标签与标签之间严格排斥
     for (let a = 0; a < nodes.length; a++) {
       for (let b = a + 1; b < nodes.length; b++) {
         const na = nodes[a], nb = nodes[b];
@@ -1239,7 +1393,6 @@ function renderScatter() {
         }
       }
     }
-    // 2. 标签严格避开所有圆点（防止文字压住任何圆点）
     for (let a = 0; a < nodes.length; a++) {
       const na = nodes[a];
       for (let b = 0; b < nodes.length; b++) {
@@ -1258,43 +1411,69 @@ function renderScatter() {
           }
         }
       }
-      // 3. 仅在前 120 轮施加极轻回拉力，后 100 轮纯做硬碰撞分离确保 0 重叠
       if (iter < 120) {
-        const preset = LABEL_INIT[na.label];
+        const preset = LABEL_INIT[na.baseName];
         const tx = na.x + (preset ? preset[0] : 0);
         const ty = na.y + (preset ? preset[1] : -(na.r + 16));
         na.lx += (tx - na.lx) * 0.025;
         na.ly += (ty - na.ly) * 0.025;
       }
-      // 4. 严格边界约束（避开顶部与底部的象限水印文字）
       na.lx = Math.max(pad.l + na.lw / 2 + 4, Math.min(pad.l + plotW - na.lw / 2 - 4, na.lx));
       na.ly = Math.max(pad.t + 38, Math.min(pad.t + plotH - 36, na.ly));
     }
   }
 
-  // 先画所有引导线
+  // 图层 1：历年均分模式下的“上下波动范围棒” 或 轨迹模式下的“位移箭头”
+  if (scatterYearMode === 'avg') {
+    nodes.forEach(n => {
+      if (n.p.minLine !== null && n.p.maxLine !== null && n.p.maxLine > n.p.minLine) {
+        const col = SCHOOL_COLORS[n.it.school] || '#1d4ed8';
+        const yTop = yOf(n.p.maxLine);
+        const yBot = yOf(n.p.minLine);
+        svg += `<line x1="${n.x}" y1="${yTop}" x2="${n.x}" y2="${yBot}" stroke="${col}" stroke-opacity="0.48" stroke-width="3" stroke-linecap="round"/>`;
+        svg += `<line x1="${n.x - 6}" y1="${yTop}" x2="${n.x + 6}" y2="${yTop}" stroke="${col}" stroke-opacity="0.65" stroke-width="2"/>`;
+        svg += `<line x1="${n.x - 6}" y1="${yBot}" x2="${n.x + 6}" y2="${yBot}" stroke="${col}" stroke-opacity="0.65" stroke-width="2"/>`;
+      }
+    });
+  } else if (scatterYearMode === 'trajectory') {
+    nodes.forEach(n => {
+      const col = SCHOOL_COLORS[n.it.school] || '#1d4ed8';
+      const x1 = xOf(n.p.qStart), y1 = yOf(n.p.lineStart);
+      const x2 = n.x, y2 = n.y;
+      svg += `<circle cx="${x1}" cy="${y1}" r="5.5" fill="#ffffff" stroke="${col}" stroke-width="2" stroke-opacity="0.7"/>`;
+      svg += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${col}" stroke-width="2.2" stroke-opacity="0.68" stroke-dasharray="4 3" marker-end="url(#arrowHead)"/>`;
+    });
+  }
+
+  // 图层 2：标签引导线
   nodes.forEach(n => {
     const col = SCHOOL_COLORS[n.it.school] || '#1d4ed8';
     const dist = Math.hypot(n.lx - n.x, n.ly - n.y);
     if (dist > n.r + 8) {
-      svg += `<line x1="${n.x}" y1="${n.y}" x2="${n.lx}" y2="${n.ly}" stroke="${col}" stroke-opacity="0.45" stroke-width="1.3" stroke-dasharray="2 2"/>`;
+      svg += `<line x1="${n.x}" y1="${n.y}" x2="${n.lx}" y2="${n.ly}" stroke="${col}" stroke-opacity="0.4" stroke-width="1.2" stroke-dasharray="2 2"/>`;
     }
   });
 
-  // 再画所有气泡
+  // 图层 3：气泡圆点
   nodes.forEach(n => {
     const col = SCHOOL_COLORS[n.it.school] || '#1d4ed8';
-    svg += `<g class="sc-pt" data-idx="${n.i}" style="cursor:pointer">
-      <circle cx="${n.x}" cy="${n.y}" r="${n.r}" fill="${col}" fill-opacity="0.88" stroke="#ffffff" stroke-width="2.2"/>
-    </g>`;
+    if (n.p.isEst) {
+      svg += `<g class="sc-pt" data-idx="${n.i}" style="cursor:pointer">
+        <circle cx="${n.x}" cy="${n.y}" r="${n.r}" fill="${col}" fill-opacity="0.22" stroke="${col}" stroke-width="2" stroke-dasharray="3 2"/>
+      </g>`;
+    } else {
+      svg += `<g class="sc-pt" data-idx="${n.i}" style="cursor:pointer">
+        <circle cx="${n.x}" cy="${n.y}" r="${n.r}" fill="${col}" fill-opacity="0.88" stroke="#ffffff" stroke-width="2.2"/>
+      </g>`;
+    }
   });
 
-  // 最后画所有白底胶囊标签（确保层级在最上且彼此零重叠）
+  // 图层 4：白底胶囊标签
   nodes.forEach(n => {
     const col = SCHOOL_COLORS[n.it.school] || '#1d4ed8';
     svg += `<g class="sc-pt" data-idx="${n.i}" style="cursor:pointer">
       <rect x="${n.lx - n.lw / 2}" y="${n.ly - n.lh / 2}" width="${n.lw}" height="${n.lh}" rx="5" fill="#ffffff" fill-opacity="0.95" stroke="${col}" stroke-opacity="0.55" stroke-width="1.2"/>
-      <text x="${n.lx}" y="${n.ly + 4.5}" text-anchor="middle" font-size="12" font-weight="700" fill="#0f172a">${esc(n.label)}</text>
+      <text x="${n.lx}" y="${n.ly + 4.5}" text-anchor="middle" font-size="11.8" font-weight="700" fill="#0f172a">${esc(n.label)}</text>
     </g>`;
   });
   svg += '</svg>';
@@ -1304,18 +1483,27 @@ function renderScatter() {
 
   wrap.querySelectorAll('.sc-pt').forEach(g => {
     const show = () => {
-      const it = pts[Number(g.dataset.idx)];
+      const p = pts[Number(g.dataset.idx)];
+      const it = p.it;
       const m = it.meta;
       const sc = SCHOOL_COLORS[it.school];
+      const histHtml = p.hist.length
+        ? p.hist.map(h => `<span class="tag" style="background:#fff;border-color:#cbd5e1;">${h.year}年: <b>${h.val}分</b></span>`).join(' ')
+        : `<span class="tag">暂无公开历年单列院线（参考估线 ${m.refLine || '—'}分）</span>`;
+      const rangeStr = (p.minLine !== null && p.maxLine !== null && p.maxLine > p.minLine)
+        ? ` · 波动区间 <b>${p.minLine}–${p.maxLine}分</b>（极差 ${p.maxLine - p.minLine}分）`
+        : (p.startYear ? ` · ${p.startYear}→${p.endYear} 变化 <b>${p.line - p.lineStart >= 0 ? '+' : ''}${p.line - p.lineStart}分</b>` : '');
+
       document.getElementById('scatter-info').innerHTML = `
-        <div>
+        <div style="flex:1;min-width:280px;">
           <strong style="color:${sc};font-size:16px;">${esc(it.label)}</strong>
           <span class="tier-badge ${TIER_CLASS[m.tier]}" style="margin-left:8px;">${esc(m.tier)}</span>
-          <div style="margin-top:4px;color:var(--text-2);">${esc(m.verdict)}</div>
+          <div style="margin-top:6px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;">${histHtml}</div>
+          <div style="margin-top:6px;color:var(--text-2);font-size:13.5px;">${esc(m.verdict)}</div>
         </div>
         <div style="text-align:right;white-space:nowrap;">
-          <div><b>${esc(m.quotaNote)}</b> · 线 <b>${m.refLine}分</b>（${esc(m.refLineYear)}）</div>
-          <div style="font-size:13px;color:var(--muted);">科目：${esc(m.examCombo)} · ${esc(m.city)}</div>
+          <div>当前点：<b>${p.q}人</b> · <b>${p.line}分</b>（${esc(p.modeLabel)}）</div>
+          <div style="font-size:13px;color:var(--muted);margin-top:3px;">科目：${esc(m.examCombo)} · ${esc(m.city)}${rangeStr}</div>
         </div>
       `;
     };
