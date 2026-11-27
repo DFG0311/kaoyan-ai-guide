@@ -776,6 +776,35 @@ body {
   font-size: var(--fs-sm); color: var(--text);
   display: flex; justify-content: space-between; align-items: center; gap: 14px; flex-wrap: wrap;
 }
+.float-tip {
+  position: fixed; z-index: 300; pointer-events: none;
+  width: 370px; max-width: calc(100vw - 24px);
+  background: rgba(255, 255, 255, 0.98);
+  backdrop-filter: blur(8px);
+  border: 1px solid var(--border-strong);
+  border-top: 4px solid var(--accent);
+  border-radius: 12px; padding: 14px 16px;
+  box-shadow: 0 14px 36px rgba(15, 23, 42, 0.18);
+  display: none; font-size: 13.5px; line-height: 1.5; color: var(--text);
+}
+.float-tip.show { display: block; }
+.ft-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; margin-bottom: 6px; }
+.ft-title { font-weight: 800; font-size: 15px; color: var(--text); line-height: 1.3; }
+.ft-meta { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+.ft-city {
+  display: inline-flex; align-items: center; gap: 4px;
+  background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe;
+  padding: 2px 8px; border-radius: 6px; font-size: 12px; font-weight: 700;
+}
+.ft-years {
+  display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px;
+  margin: 8px 0; background: #f8fafc; border: 1px solid #e2e8f0;
+  border-radius: 8px; padding: 7px 6px; text-align: center;
+}
+.ft-y-k { font-size: 11px; color: var(--muted); font-weight: 700; }
+.ft-y-v { font-size: 13px; font-weight: 800; color: var(--text); font-variant-numeric: tabular-nums; margin-top: 1px; }
+.ft-y-v.empty { color: #94a3b8; font-weight: 500; font-size: 11.5px; }
+.ft-verdict { font-size: 12.5px; color: var(--text-2); margin-top: 6px; border-top: 1px solid #f1f5f9; padding-top: 6px; }
 
 /* 横向排行榜 */
 .rank-list { display: flex; flex-direction: column; gap: 10px; }
@@ -1393,6 +1422,9 @@ table.data-table tbody tr:hover { background: #f8fafc; }
     <div class="hub-grid" id="study-hub-root"></div>
   </section>
 
+  <!-- 悬浮详情浮窗（跟随圆点） -->
+  <div class="float-tip" id="scatter-float-tip" role="tooltip"></div>
+
   <!-- 在线文档预览弹窗 -->
   <div class="viewer-backdrop" id="doc-viewer" role="dialog" aria-modal="true" aria-label="文档在线预览">
     <div class="viewer-box">
@@ -1968,34 +2000,98 @@ function renderScatter() {
   const wrap = document.getElementById('scatter-chart');
   wrap.innerHTML = svg;
 
+  const floatTip = document.getElementById('scatter-float-tip');
+
+  function positionFloatTip(e) {
+    if (!floatTip || !floatTip.classList.contains('show')) return;
+    const padEdge = 14;
+    const rect = floatTip.getBoundingClientRect();
+    let left = e.clientX + 18;
+    let top = e.clientY + 16;
+    if (left + rect.width > window.innerWidth - padEdge) {
+      left = Math.max(padEdge, e.clientX - rect.width - 18);
+    }
+    if (top + rect.height > window.innerHeight - padEdge) {
+      top = Math.max(padEdge, e.clientY - rect.height - 16);
+    }
+    floatTip.style.left = left + 'px';
+    floatTip.style.top = top + 'px';
+  }
+
   wrap.querySelectorAll('.sc-pt').forEach(g => {
-    const show = () => {
+    const buildDetail = () => {
       const p = pts[Number(g.dataset.idx)];
       const it = p.it;
       const m = it.meta;
-      const sc = SCHOOL_COLORS[it.school];
+      const sc = SCHOOL_COLORS[it.school] || '#1d4ed8';
+      const yrs5 = [2022, 2023, 2024, 2025, 2026];
+      const yrMap = Object.fromEntries(p.hist.map(h => [h.year, h.val]));
+      const rangeStr = (p.minLine !== null && p.maxLine !== null && p.maxLine > p.minLine)
+        ? `波动 ${p.minLine}–${p.maxLine}分（极差 ${p.maxLine - p.minLine}分）`
+        : (p.startYear ? `${p.startYear}→${p.endYear} 变化 ${p.line - p.lineStart >= 0 ? '+' : ''}${p.line - p.lineStart}分` : '');
+
+      return { p, it, m, sc, yrs5, yrMap, rangeStr };
+    };
+
+    const showBottom = (d) => {
+      const { p, it, m, sc, rangeStr } = d;
       const histHtml = p.hist.length
         ? p.hist.map(h => `<span class="tag" style="background:#fff;border-color:#cbd5e1;">${h.year}年: <b>${h.val}分</b></span>`).join(' ')
         : `<span class="tag">暂无公开历年单列院线（参考估线 ${m.refLine || '—'}分）</span>`;
-      const rangeStr = (p.minLine !== null && p.maxLine !== null && p.maxLine > p.minLine)
-        ? ` · 波动区间 <b>${p.minLine}–${p.maxLine}分</b>（极差 ${p.maxLine - p.minLine}分）`
-        : (p.startYear ? ` · ${p.startYear}→${p.endYear} 变化 <b>${p.line - p.lineStart >= 0 ? '+' : ''}${p.line - p.lineStart}分</b>` : '');
-
       document.getElementById('scatter-info').innerHTML = `
         <div style="flex:1;min-width:280px;">
           <strong style="color:${sc};font-size:16px;">${esc(it.label)}</strong>
-          <span class="tier-badge ${TIER_CLASS[m.tier]}" style="margin-left:8px;">${esc(m.tier)}</span>
+          <span class="ft-city" style="margin-left:8px;">地区：${esc(m.city || '—')}</span>
+          <span class="tier-badge ${TIER_CLASS[m.tier]}" style="margin-left:6px;">${esc(m.tier)}</span>
           <div style="margin-top:6px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;">${histHtml}</div>
           <div style="margin-top:6px;color:var(--text-2);font-size:13.5px;">${esc(m.verdict)}</div>
         </div>
         <div style="text-align:right;white-space:nowrap;">
           <div>当前点：<b>${p.q}人</b> · <b>${p.line}分</b>（${esc(p.modeLabel)}）</div>
-          <div style="font-size:13px;color:var(--muted);margin-top:3px;">科目：${esc(m.examCombo)} · ${esc(m.city)}${rangeStr}</div>
+          <div style="font-size:13px;color:var(--muted);margin-top:3px;">${esc(m.degree || '')} · ${esc(m.examCombo)}${rangeStr ? ' · ' + rangeStr : ''}</div>
         </div>
       `;
     };
-    g.addEventListener('mouseenter', show);
-    g.addEventListener('click', show);
+
+    const showFloat = (e) => {
+      const d = buildDetail();
+      showBottom(d);
+      if (!floatTip) return;
+      const { p, it, m, sc, yrs5, yrMap, rangeStr } = d;
+      floatTip.style.borderTopColor = sc;
+      floatTip.innerHTML = `
+        <div class="ft-head">
+          <div class="ft-title" style="color:${sc}">${esc(it.label)}</div>
+          <span class="tier-badge ${TIER_CLASS[m.tier]}">${esc(m.tier)}</span>
+        </div>
+        <div class="ft-meta">
+          <span class="ft-city">
+            <svg class="icon icon-sm" viewBox="0 0 24 24" style="width:13px;height:13px;vertical-align:-2px;"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+            ${esc(m.city || '—')}
+          </span>
+          <span class="tag">${esc(m.degree || '硕士')}</span>
+          <span class="tag tag-408">${esc(m.examCombo || '408')}</span>
+          <span class="tag">${esc(m.quotaNote || (p.q + '人'))}</span>
+        </div>
+        <div style="font-size:12px;font-weight:700;color:var(--text-2);">历年院系复试线（2022–2026）${rangeStr ? ' · ' + esc(rangeStr) : ''}</div>
+        <div class="ft-years">
+          ${yrs5.map(y => `
+            <div>
+              <div class="ft-y-k">${y}年</div>
+              <div class="ft-y-v ${yrMap[y] ? '' : 'empty'}">${yrMap[y] ? yrMap[y] + '分' : '留空'}</div>
+            </div>
+          `).join('')}
+        </div>
+        <div class="ft-verdict">${esc(m.verdict)}</div>
+      `;
+      floatTip.classList.add('show');
+      positionFloatTip(e);
+    };
+
+    g.addEventListener('mouseenter', showFloat);
+    g.addEventListener('mousemove', positionFloatTip);
+    g.addEventListener('mouseleave', () => { if (floatTip) floatTip.classList.remove('show'); });
+    g.addEventListener('click', (e) => { showBottom(buildDetail()); positionFloatTip(e); });
   });
 }
 
