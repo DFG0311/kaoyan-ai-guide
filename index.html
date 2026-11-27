@@ -1368,13 +1368,15 @@ function renderRank() {
 const PK_CANDIDATES = [
   '中科大科软·软件工程专硕',
   '复旦计算与智能·电子信息专硕',
-  '北大软微·01+02',
   '上交计算机·电子信息专硕',
   '浙大软院·电子信息人工智能',
+  '北大本部·计算机',
+  '北大本部·智能',
+  '清华本部·计算机',
+  '北大软微·01+02',
+  '北大深圳·计算机',
   '清华深研·计算机技术',
   '清华深研·人工智能',
-  '北大本部·计算机',
-  '北大深圳·计算机',
   '浙大计算机本部·电子信息专硕',
   '中科大计算机学院·计算机与电子信息'
 ];
@@ -1383,7 +1385,7 @@ const pkSelected = new Set([
   '复旦计算与智能·电子信息专硕',
   '上交计算机·电子信息专硕',
   '浙大软院·电子信息人工智能',
-  '清华深研·计算机技术'
+  '北大本部·计算机'
 ]);
 
 function renderPK() {
@@ -1393,8 +1395,9 @@ function renderPK() {
     if (!it) return '';
     const sc = SCHOOL_COLORS[it.school];
     const active = pkSelected.has(id);
-    return `<button class="pk-pill ${active ? 'selected' : ''}" data-id="${esc(id)}">
-      <i class="dot" style="background:${sc}"></i>${esc(id)}
+    const hasHistLine = (it.metrics.find(m => m.key === 'line')?.values || []).some(v => typeof v.value === 'number');
+    return `<button class="pk-pill ${active ? 'selected' : ''}" data-id="${esc(id)}" title="${hasHistLine ? '含官方/实录历年复试线' : '官方未公开历年单列院线，复试线图将以参考估线虚线展示'}">
+      <i class="dot" style="background:${sc}"></i>${esc(id)}${hasHistLine ? '' : '<span style="font-size:11px;opacity:0.75;">(估线)</span>'}
     </button>`;
   }).join('');
 
@@ -1428,23 +1431,36 @@ function drawPKChart(containerId, metricKey, unit) {
     if (metricKey === 'plan_num') {
       const leftObj = it.metrics.find(m => m.key === 'left_num');
       if (leftObj && it.school === '北京大学' && leftObj.values.some(v => typeof v.value === 'number')) {
-        mObj = leftObj; // 北大有剩额的优先画剩额，更贴合统考真实名额
+        mObj = leftObj;
       }
     }
     const vals = years.map(y => {
       const cell = mObj ? mObj.values.find(v => v.year === y) : null;
       return cell && typeof cell.value === 'number' ? cell.value : null;
     });
-    return { it, color: SCHOOL_COLORS[it.school] || palette[idx % palette.length], vals };
+    const hasReal = vals.some(v => v !== null);
+    const refLine = (metricKey === 'line' && !hasReal && it.meta && typeof it.meta.refLine === 'number')
+      ? it.meta.refLine
+      : null;
+    return {
+      it,
+      color: SCHOOL_COLORS[it.school] || palette[idx % palette.length],
+      vals,
+      hasReal,
+      refLine
+    };
   });
 
-  const allNums = series.flatMap(s => s.vals).filter(v => v !== null);
+  const allNums = [
+    ...series.flatMap(s => s.vals).filter(v => v !== null),
+    ...series.map(s => s.refLine).filter(v => v !== null)
+  ];
   const maxV = allNums.length ? Math.max(...allNums) : 100;
   const minV = metricKey === 'line' ? Math.max(280, Math.min(...allNums, 320) - 15) : 0;
-  const topV = metricKey === 'line' ? Math.max(395, maxV + 10) : Math.ceil(maxV * 1.15);
+  const topV = metricKey === 'line' ? Math.max(395, maxV + 12) : Math.ceil(maxV * 1.15);
 
-  const W = 580, H = 300;
-  const pad = { l: 54, r: 24, t: 22, b: 40 };
+  const W = 600, H = 320;
+  const pad = { l: 56, r: 34, t: 26, b: 42 };
   const pw = W - pad.l - pad.r, ph = H - pad.t - pad.b;
   const xOf = i => pad.l + (i / (years.length - 1)) * pw;
   const yOf = v => pad.t + ph - ((v - minV) / (topV - minV || 1)) * ph;
@@ -1460,14 +1476,30 @@ function drawPKChart(containerId, metricKey, unit) {
     svg += `<text x="${xOf(i)}" y="${H - 12}" text-anchor="middle" font-size="12.5" font-weight="700" fill="#334155">${y}</text>`;
   });
 
-  // 按年份分组做标签防重叠微调
+  // 绘制无历年公开院线项目的“参考估线”水平虚线
+  const refSeries = series.filter(s => s.refLine !== null).sort((a, b) => a.refLine - b.refLine);
+  let lastRefY = -999;
+  refSeries.forEach((s, idx) => {
+    const y = yOf(s.refLine);
+    let ly = y - 6;
+    if (Math.abs(ly - lastRefY) < 16) ly = lastRefY - 16;
+    lastRefY = ly;
+    const shortLab = (SHORT_NAMES[s.it.id] || s.it.id.slice(0, 6)) + ' 估' + s.refLine;
+    const lw = shortLab.length * 7.2 + 12;
+    svg += `<line x1="${pad.l}" y1="${y}" x2="${pad.l + pw}" y2="${y}" stroke="${s.color}" stroke-width="2" stroke-dasharray="6 4" stroke-opacity="0.78"/>`;
+    svg += `<rect x="${pad.l + 6 + (idx % 2) * 108}" y="${ly - 11}" width="${lw}" height="16" rx="4" fill="#ffffff" fill-opacity="0.92" stroke="${s.color}" stroke-opacity="0.6" stroke-width="1"/>`;
+    svg += `<text x="${pad.l + 12 + (idx % 2) * 108}" y="${ly + 1}" font-size="11" font-weight="700" fill="${s.color}">${esc(shortLab)}</text>`;
+  });
+
+  // 实线走势 + 防重叠标签（绝不压圆点）
   const labelPos = years.map(() => []);
   series.forEach((s, si) => {
+    if (!s.hasReal) return;
     let d = '';
     s.vals.forEach((v, i) => {
       if (v !== null) {
         d += (d ? ' L ' : 'M ') + `${xOf(i)} ${yOf(v)}`;
-        labelPos[i].push({ si, v, cx: xOf(i), cy: yOf(v), ly: yOf(v) - 9, color: s.color });
+        labelPos[i].push({ si, v, cx: xOf(i), cy: yOf(v), color: s.color });
       }
     });
     if (d) svg += `<path d="${d}" fill="none" stroke="${s.color}" stroke-width="2.8" stroke-linecap="round"/>`;
@@ -1475,23 +1507,45 @@ function drawPKChart(containerId, metricKey, unit) {
 
   labelPos.forEach(arr => {
     arr.sort((a, b) => a.cy - b.cy);
-    for (let k = 1; k < arr.length; k++) {
-      if (arr[k].ly - arr[k - 1].ly < 14) {
-        arr[k].ly = arr[k - 1].ly + 14;
-      }
-    }
+    // 先画圆点
     arr.forEach(p => {
-      svg += `<circle cx="${p.cx}" cy="${p.cy}" r="4.5" fill="${p.color}" stroke="#fff" stroke-width="1.5"/>`;
-      svg += `<text x="${p.cx}" y="${p.ly}" text-anchor="middle" font-size="11.5" font-weight="700" fill="${p.color}">${p.v}</text>`;
+      svg += `<circle cx="${p.cx}" cy="${p.cy}" r="4.8" fill="${p.color}" stroke="#fff" stroke-width="1.6"/>`;
+    });
+    // 再计算不压圆点且彼此不重叠的标签位置
+    const placedY = [];
+    arr.forEach((p, idx) => {
+      let ly = (idx % 2 === 0) ? (p.cy - 13) : (p.cy + 18);
+      if (ly < pad.t + 10) ly = p.cy + 18;
+      if (ly > pad.t + ph - 6) ly = p.cy - 13;
+      for (let t = 0; t < 6; t++) {
+        const hit = placedY.some(oy => Math.abs(oy - ly) < 16);
+        if (!hit) break;
+        ly += (idx % 2 === 0 ? -16 : 16);
+      }
+      placedY.push(ly);
+      const txt = String(p.v);
+      const tw = txt.length * 7.5 + 8;
+      svg += `<rect x="${p.cx - tw / 2}" y="${ly - 10}" width="${tw}" height="14" rx="3" fill="#ffffff" fill-opacity="0.9"/>`;
+      svg += `<text x="${p.cx}" y="${ly + 1}" text-anchor="middle" font-size="11.5" font-weight="800" fill="${p.color}">${txt}</text>`;
     });
   });
   svg += '</svg>';
 
   const leg = `<div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:8px;font-size:12.5px;">` +
-    series.map(s => `<span style="display:inline-flex;align-items:center;gap:5px;"><i class="dot" style="background:${s.color}"></i>${esc(s.it.id)}</span>`).join('') +
+    series.map(s => {
+      let suffix = '';
+      if (metricKey === 'line' && !s.hasReal) {
+        suffix = s.refLine ? ` <span style="color:var(--muted);">(虚线参考估线 ${s.refLine}分)</span>` : ` <span style="color:var(--muted);">(官方未公开单列院线)</span>`;
+      }
+      return `<span style="display:inline-flex;align-items:center;gap:5px;"><i class="dot" style="background:${s.color}"></i>${esc(s.it.id)}${suffix}</span>`;
+    }).join('') +
     `</div>`;
 
-  document.getElementById(containerId).innerHTML = svg + leg;
+  const noteHtml = (metricKey === 'line' && refSeries.length)
+    ? `<div style="margin-top:8px;padding:8px 10px;border-radius:8px;background:#fff;border:1px dashed #cbd5e1;font-size:12.5px;color:var(--muted);">注：带「(估线)」标记的专业因官方目录未单独公布 2022–2026 分方向院线（如清华深研2027首次改考408、北大深研/软微未公开单列线），图中以横向虚线展示参考估线，实线为已核官方/实录院线。</div>`
+    : '';
+
+  document.getElementById(containerId).innerHTML = svg + leg + noteHtml;
 }
 
 // ================= 6. 六校全量高可读数据表 =================
