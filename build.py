@@ -426,15 +426,58 @@ NEW_ITEMS = [
     )
 ]
 
+# 补充查核到的清北历年官方复试线（未公开的年份严格留空，不造假）
+QB_LINE_PATCHES = {
+    "北大软微·01+02": {
+        "years": {2022: (350, "350"), 2023: (365, "365"), 2024: (380, "380"), 2025: (357, "357"), 2026: (378, "378")},
+        "refLine": 378, "refLineYear": "2026院线"
+    },
+    "北大深圳·计算机": {
+        "years": {2022: (310, "310(校线)"), 2023: (310, "310(校线)"), 2024: (328, "328"), 2025: (340, "340"), 2026: (347, "347")},
+        "refLine": 347, "refLineYear": "2026院线"
+    },
+    "清华深研·计算机技术": {
+        "years": {2023: (325, "325(自命)")},
+        "refLine": 325, "refLineYear": "2023院线(24-26未公开)"
+    },
+    "清华深研·人工智能": {
+        "years": {2023: (335, "335(自命)"), 2024: (350, "350(自命)"), 2025: (335, "335(自命)")},
+        "refLine": 335, "refLineYear": "2025院线(27改408)"
+    },
+    "清华深研·大数据": {
+        "years": {2023: (325, "325(自命)"), 2024: (350, "350(自命)"), 2025: (325, "325(自命)")},
+        "refLine": 325, "refLineYear": "2025院线(27改408)"
+    },
+    "清华本部·计算机": {
+        "years": {2022: (365, "365"), 2023: (353, "353"), 2024: (356, "356"), 2025: (343, "343"), 2026: (332, "332")},
+        "refLine": 332, "refLineYear": "2026院线(826)"
+    },
+    "清华软件·专业学位": {
+        "years": {2022: (340, "340"), 2023: (335, "335"), 2024: (335, "335"), 2025: (325, "325"), 2026: (330, "330")},
+        "refLine": 330, "refLineYear": "2026院线(自命)"
+    }
+}
+
 # 合并清北数据与新增四校数据
 ALL_DATA = []
 for it in qb_model:
-    it_copy = dict(it)
-    it_copy["meta"] = QB_META.get(it["id"], {
+    it_copy = json.loads(json.dumps(it, ensure_ascii=False))
+    it_copy["meta"] = dict(QB_META.get(it["id"], {
         "city": "北京", "degree": "硕士", "math": "数一", "english": "英一", "examCombo": "408" if it.get("is408") else "自命题",
         "tier": "参考对照", "quotaEst": None, "quotaNote": "见明细", "refLine": None, "refLineYear": "",
         "tags": [], "verdict": it.get("note", "")
-    })
+    }))
+    patch = QB_LINE_PATCHES.get(it["id"])
+    if patch:
+        line_metric = next((m for m in it_copy["metrics"] if m["key"] == "line"), None)
+        if line_metric:
+            for cell in line_metric["values"]:
+                if cell["year"] in patch["years"] and cell["value"] is None:
+                    val, disp = patch["years"][cell["year"]]
+                    cell["value"] = val
+                    cell["display"] = disp
+        it_copy["meta"]["refLine"] = patch["refLine"]
+        it_copy["meta"]["refLineYear"] = patch["refLineYear"]
     ALL_DATA.append(it_copy)
 
 ALL_DATA.extend(NEW_ITEMS)
@@ -1839,9 +1882,9 @@ function renderPK() {
     if (!it) return '';
     const sc = SCHOOL_COLORS[it.school];
     const active = pkSelected.has(id);
-    const hasHistLine = (it.metrics.find(m => m.key === 'line')?.values || []).some(v => typeof v.value === 'number');
-    return `<button class="pk-pill ${active ? 'selected' : ''}" data-id="${esc(id)}" title="${hasHistLine ? '含官方/实录历年复试线' : '官方未公开历年单列院线，复试线图将以参考估线虚线展示'}">
-      <i class="dot" style="background:${sc}"></i>${esc(id)}${hasHistLine ? '' : '<span style="font-size:11px;opacity:0.75;">(估线)</span>'}
+    const lineCount = (it.metrics.find(m => m.key === 'line')?.values || []).filter(v => typeof v.value === 'number').length;
+    return `<button class="pk-pill ${active ? 'selected' : ''}" data-id="${esc(id)}" title="${lineCount > 0 ? '已收录 ' + lineCount + ' 年官方/实录复试线' : '官方未公开历年单列复试线，对应年份将显示留空'}">
+      <i class="dot" style="background:${sc}"></i>${esc(id)}${lineCount === 0 ? '<span style="font-size:11px;opacity:0.72;">(无公开线)</span>' : (lineCount <= 1 ? '<span style="font-size:11px;opacity:0.72;">(仅1年线)</span>' : '')}
     </button>`;
   }).join('');
 
@@ -1882,25 +1925,20 @@ function drawPKChart(containerId, metricKey, unit) {
       const cell = mObj ? mObj.values.find(v => v.year === y) : null;
       return cell && typeof cell.value === 'number' ? cell.value : null;
     });
-    const hasReal = vals.some(v => v !== null);
-    const refLine = (metricKey === 'line' && !hasReal && it.meta && typeof it.meta.refLine === 'number')
-      ? it.meta.refLine
-      : null;
+    const validYears = years.filter((y, i) => vals[i] !== null);
+    const missingYears = years.filter((y, i) => vals[i] === null && !(metricKey === 'line' && y === 2027));
     return {
       it,
       color: SCHOOL_COLORS[it.school] || palette[idx % palette.length],
       vals,
-      hasReal,
-      refLine
+      validYears,
+      missingYears
     };
   });
 
-  const allNums = [
-    ...series.flatMap(s => s.vals).filter(v => v !== null),
-    ...series.map(s => s.refLine).filter(v => v !== null)
-  ];
+  const allNums = series.flatMap(s => s.vals).filter(v => v !== null);
   const maxV = allNums.length ? Math.max(...allNums) : 100;
-  const minV = metricKey === 'line' ? Math.max(280, Math.min(...allNums, 320) - 15) : 0;
+  const minV = metricKey === 'line' ? Math.max(280, Math.min(...allNums, 315) - 15) : 0;
   const topV = metricKey === 'line' ? Math.max(395, maxV + 12) : Math.ceil(maxV * 1.15);
 
   const W = 600, H = 320;
@@ -1920,42 +1958,33 @@ function drawPKChart(containerId, metricKey, unit) {
     svg += `<text x="${xOf(i)}" y="${H - 12}" text-anchor="middle" font-size="12.5" font-weight="700" fill="#334155">${y}</text>`;
   });
 
-  // 绘制无历年公开院线项目的“参考估线”水平虚线
-  const refSeries = series.filter(s => s.refLine !== null).sort((a, b) => a.refLine - b.refLine);
-  let lastRefY = -999;
-  refSeries.forEach((s, idx) => {
-    const y = yOf(s.refLine);
-    let ly = y - 6;
-    if (Math.abs(ly - lastRefY) < 16) ly = lastRefY - 16;
-    lastRefY = ly;
-    const shortLab = (SHORT_NAMES[s.it.id] || s.it.id.slice(0, 6)) + ' 估' + s.refLine;
-    const lw = shortLab.length * 7.2 + 12;
-    svg += `<line x1="${pad.l}" y1="${y}" x2="${pad.l + pw}" y2="${y}" stroke="${s.color}" stroke-width="2" stroke-dasharray="6 4" stroke-opacity="0.78"/>`;
-    svg += `<rect x="${pad.l + 6 + (idx % 2) * 108}" y="${ly - 11}" width="${lw}" height="16" rx="4" fill="#ffffff" fill-opacity="0.92" stroke="${s.color}" stroke-opacity="0.6" stroke-width="1"/>`;
-    svg += `<text x="${pad.l + 12 + (idx % 2) * 108}" y="${ly + 1}" font-size="11" font-weight="700" fill="${s.color}">${esc(shortLab)}</text>`;
-  });
+  if (!allNums.length) {
+    svg += `<text x="${pad.l + pw / 2}" y="${pad.t + ph / 2}" text-anchor="middle" font-size="14" font-weight="700" fill="#64748b">当前所选专业该指标暂无公开历年数据（已留空）</text>`;
+  }
 
-  // 实线走势 + 防重叠标签（绝不压圆点）
+  // 实线走势（遇到留空年份自动断开，不错误连接）+ 防重叠标签
   const labelPos = years.map(() => []);
   series.forEach((s, si) => {
-    if (!s.hasReal) return;
+    if (!s.validYears.length) return;
     let d = '';
+    let prevValid = false;
     s.vals.forEach((v, i) => {
       if (v !== null) {
-        d += (d ? ' L ' : 'M ') + `${xOf(i)} ${yOf(v)}`;
+        d += (prevValid ? ' L ' : ' M ') + `${xOf(i)} ${yOf(v)}`;
+        prevValid = true;
         labelPos[i].push({ si, v, cx: xOf(i), cy: yOf(v), color: s.color });
+      } else {
+        prevValid = false;
       }
     });
-    if (d) svg += `<path d="${d}" fill="none" stroke="${s.color}" stroke-width="2.8" stroke-linecap="round"/>`;
+    if (d) svg += `<path d="${d.trim()}" fill="none" stroke="${s.color}" stroke-width="2.8" stroke-linecap="round"/>`;
   });
 
   labelPos.forEach(arr => {
     arr.sort((a, b) => a.cy - b.cy);
-    // 先画圆点
     arr.forEach(p => {
       svg += `<circle cx="${p.cx}" cy="${p.cy}" r="4.8" fill="${p.color}" stroke="#fff" stroke-width="1.6"/>`;
     });
-    // 再计算不压圆点且彼此不重叠的标签位置
     const placedY = [];
     arr.forEach((p, idx) => {
       let ly = (idx % 2 === 0) ? (p.cy - 13) : (p.cy + 18);
@@ -1978,15 +2007,18 @@ function drawPKChart(containerId, metricKey, unit) {
   const leg = `<div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:8px;font-size:12.5px;">` +
     series.map(s => {
       let suffix = '';
-      if (metricKey === 'line' && !s.hasReal) {
-        suffix = s.refLine ? ` <span style="color:var(--muted);">(虚线参考估线 ${s.refLine}分)</span>` : ` <span style="color:var(--muted);">(官方未公开单列院线)</span>`;
+      if (!s.validYears.length) {
+        suffix = ` <span style="color:#b91c1c;">(暂无公开数据·已留空)</span>`;
+      } else if (metricKey === 'line' && s.missingYears.length) {
+        suffix = ` <span style="color:var(--muted);">(${s.validYears.join('/')}有线，余年留空)</span>`;
       }
       return `<span style="display:inline-flex;align-items:center;gap:5px;"><i class="dot" style="background:${s.color}"></i>${esc(s.it.id)}${suffix}</span>`;
     }).join('') +
     `</div>`;
 
-  const noteHtml = (metricKey === 'line' && refSeries.length)
-    ? `<div style="margin-top:8px;padding:8px 10px;border-radius:8px;background:#fff;border:1px dashed #cbd5e1;font-size:12.5px;color:var(--muted);">注：带「(估线)」标记的专业因官方目录未单独公布 2022–2026 分方向院线（如清华深研2027首次改考408、北大深研/软微未公开单列线），图中以横向虚线展示参考估线，实线为已核官方/实录院线。</div>`
+  const partialMissing = series.filter(s => !s.validYears.length || (metricKey === 'line' && s.missingYears.length));
+  const noteHtml = (metricKey === 'line' && partialMissing.length)
+    ? `<div style="margin-top:8px;padding:8px 10px;border-radius:8px;background:#fff;border:1px dashed #cbd5e1;font-size:12.5px;color:var(--muted);">数据留空说明：未公开分方向院线的年份已严格留空（不补造假数）。注：清华 2022–2026 复试线对应当时自命题（912/826/827），2027 起全面改考 408，2027 复试线尚未产生。</div>`
     : '';
 
   document.getElementById(containerId).innerHTML = svg + leg + noteHtml;
